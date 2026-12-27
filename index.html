@@ -1,436 +1,947 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- 구글 검색 색인 제외 -->
-<meta name="googlebot" content="noindex" />
-<title>3D 프리즘 시뮬레이터 | Prism-Raytracer</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;overflow:hidden;background:#131315;color:#f2f2f0;color-scheme:dark;font:13px "Pretendard Variable",Pretendard,system-ui,sans-serif}
-body{display:flex;flex-direction:column}
-#stage{position:relative;flex:1;min-height:0;overflow:hidden}
-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
-header{position:absolute;left:calc(24px + env(safe-area-inset-left));top:50%;transform:translateY(-50%);pointer-events:none}
-h1{font:600 clamp(64px,8.8vw,150px)/.9 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.025em}
-header p{font-size:clamp(21px,2.5vw,40px);line-height:1.22;letter-spacing:-.02em;margin-top:.8em}
-details{flex:none;max-height:40%;overflow:auto;background:#1b1b1e;border-top:1px solid #34343a;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-summary{padding:13px 14px;cursor:pointer;font-weight:500}
-.in{padding:0 14px 12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:4px 22px;align-items:center}
-#sliders{display:contents}
-label{display:grid;grid-template-columns:68px 1fr 40px;align-items:center;gap:8px;height:32px}
-input,select{width:100%;min-width:0;accent-color:#eee}
-select,button{font:inherit;color:inherit;background:#2a2a2e;border:0;border-radius:7px;padding:8px}
-output{text-align:right;color:#999;font-variant-numeric:tabular-nums}
-.row{display:flex;gap:8px}.row button{flex:1;cursor:pointer}
-#info{color:#aaa;line-height:1.5}
-header h1{font-size:min(8.8vw,17vh,150px)}header p{font-size:min(2.5vw,4.6vh,40px)}
-@media (orientation:portrait){
- header{top:calc(20px + env(safe-area-inset-top));transform:none}
- header h1{font-size:min(17vw,8vh,150px)}header p{font-size:min(5.4vw,2.6vh,40px)}
-}
-#help{position:absolute;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));width:44px;height:44px;border-radius:50%;border:1px solid #3a3a3f;padding:0;display:grid;place-items:center;cursor:pointer}
-#help svg{width:22px;height:22px;display:block}
-dialog{margin:auto;width:min(480px,calc(100% - 24px));max-height:calc(100% - 32px);padding:0 20px 20px;overflow:auto;overscroll-behavior:contain;background:#1b1b1e;color:#e8e8e6;border:1px solid #333338;border-radius:16px;font-size:14px;line-height:1.7;word-break:keep-all}
-dialog::backdrop{background:#000a}
-.top{position:sticky;top:0;background:#1b1b1e;display:flex;justify-content:space-between;align-items:center;padding:14px 0 10px}
-dialog h2{font-size:18px}dialog h3{font-size:15px;margin:18px 0 4px;color:#fff}
-dialog table{width:100%;border-collapse:collapse;font-size:13px}
-dialog th,dialog td{text-align:left;padding:5px 4px;border-bottom:1px solid #333338}
-dialog ol,dialog ul{padding-left:20px}
-body{height:100dvh}
-.in{max-width:1500px;margin:0 auto}
-summary{min-height:44px}
-@media (pointer:coarse){label{height:44px}input[type=range]{height:44px}select,.row button{min-height:44px}}
-/* 안전지대 */
-#gap{flex:none;height:24px;display:grid;place-items:center;background:#0c0c0e;border-top:1px solid #2c2c30;touch-action:none}
-/* 작은 조절 메뉴 */
-details{font-size:11.5px;max-height:32%}
-summary{min-height:32px;padding:7px 12px}
-.in{padding:0 10px 8px;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:0 14px}
-label{grid-template-columns:52px 1fr 34px;gap:5px;height:26px}
-label:has(select){grid-template-columns:26px 1fr}
-select,.row button{padding:3px 6px;height:26px}
-#info{grid-column:1/-1;line-height:1.4;padding-top:3px}
-@media (pointer:coarse){label{height:32px}input[type=range]{height:32px}select,.row button{min-height:32px;height:32px}summary{min-height:36px;padding:9px 12px}}
-html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-details,summary,details label,details button,output{writing-mode:horizontal-tb;white-space:nowrap}
-#info{white-space:normal;word-break:keep-all}
-details label{grid-template-columns:56px minmax(0,1fr) 34px}
-details label:has(select){grid-template-columns:28px minmax(0,1fr)}
-@media (orientation:landscape) and (max-height:500px){#gap{height:10px}details{max-height:46%}}
-#tools{position:absolute;left:calc(8px + env(safe-area-inset-left));bottom:8px;display:flex;align-items:center;gap:4px;white-space:nowrap;font-size:12px;background:#1b1b1ee6;border:1px solid #2c2c30;border-radius:10px;padding:4px}
-#tools span{color:#999;padding:0 4px}#tools i{width:1px;height:20px;background:#3a3a40;margin:0 3px}
-#tools button{height:34px;padding:0 9px;cursor:pointer}#tools button[aria-pressed=true]{background:#e8e8e6;color:#131315}
-@media (max-width:420px){#tools span{display:none}}
-#stage.compact header{top:8px;transform:none}
-#stage.compact header h1{font-size:34px}#stage.compact header p{font-size:13px;margin-top:6px}
-/* 제로 스크롤: 메뉴는 항상 내용 높이만큼 */
-details{max-height:none!important;overflow:hidden}
-@media (max-width:499px){details .in{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px}
- details label{grid-template-columns:50px minmax(0,1fr) 30px}}
-@media (orientation:landscape) and (max-height:500px){
- details{font-size:11px}
- details summary{min-height:28px;padding:6px 12px}
- details .in{grid-template-columns:repeat(4,minmax(0,1fr));column-gap:10px;padding-bottom:4px}
- details label{height:28px;grid-template-columns:48px minmax(0,1fr) 28px;gap:3px}
- details label input[type=range]{height:28px}
- details label:has(select){grid-template-columns:24px minmax(0,1fr)}
- details select,details .row button{height:26px;min-height:26px}
- #info br{display:none}#info br+*{margin-left:8px}
-}
-#help:focus-visible,#tools button:focus-visible{outline:2px solid #6ab8ff;outline-offset:2px}canvas:focus{outline:none}canvas:focus-visible{outline:2px solid #6ab8ff;outline-offset:-2px}
-@media (max-width:420px){#tools button{padding:0 7px}#tools i{margin:0}}
-@media (max-width:499px){dialog table{font-size:11px}dialog th,dialog td{padding:4px 2px}}
-header h1{font-size:min(3.8vw,7vh,60px);white-space:nowrap}
-@media (orientation:portrait){header h1{font-size:min(10vw,4.8vh,68px)}}
-#stage.compact header h1{font-size:24px}
-</style></head><body>
-<main id="stage">
-<canvas id="c" tabindex="0" aria-label="3D 프리즘. 끌어서 회전하고, 원형 손잡이로 광선의 위치와 각도를 조절합니다."></canvas>
-<header><h1>Prism-Raytracer</h1><p>A 3D prism simulator,<br>ray-traced in vanilla JS.</p></header>
-<button id="help" aria-label="광학 설명 열기" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 11v6"/><path d="M12 7.2v.1" stroke-width="2.6"/></svg></button>
-<div id="tools">
-<span>빈 곳 끌기</span><button data-drag="view" aria-pressed="true">시점</button><button data-drag="prism" aria-pressed="false">프리즘</button>
-<i></i><button data-cam="0,0">정면</button><button data-cam="0,89">위</button><button data-cam="-89,0">옆</button><button id="home" aria-label="시점과 확대 초기화">⟲</button></div>
-</main>
-<div id="gap" aria-hidden="true"></div>
-<details id="panel"><summary>프리즘·광선 조절</summary><div class="in">
- <div id="sliders"></div>
- <label>재질<select id="mat">
-  <option value="1.6897,0.01342">SF10 유리</option><option value="1.5046,0.00420">BK7 유리</option>
-  <option value="1.3240,0.00310">물</option><option value="2.3818,0.01212">다이아몬드</option></select></label>
- <div class="row"><button id="spin">자동 회전</button><button id="reset">초기화</button></div>
- <div id="info" aria-live="polite"></div>
-</div></details>
-<dialog id="guide" aria-labelledby="gt">
-<div class="top"><h2 id="gt">프리즘 속 빛 이야기</h2><button id="close">닫기</button></div>
-<h3>조작 방법</h3>
-<table><tr><th>하려는 일</th><th>마우스</th><th>터치</th><th>키보드</th></tr>
-<tr><td>시점 돌리기</td><td>빈 곳 끌기</td><td>한 손가락</td><td>방향키</td></tr>
-<tr><td>프리즘 돌리기</td><td>오른쪽 버튼 끌기</td><td>'프리즘' 선택 후 끌기</td><td>P 누른 뒤 방향키</td></tr>
-<tr><td>평면 회전</td><td>Shift+휠</td><td>두 손가락 비틀기</td><td>[ ]</td></tr>
-<tr><td>확대·축소</td><td>휠</td><td>두 손가락 벌리기</td><td>+ −</td></tr>
-<tr><td>광선 이동</td><td>원·X·Y·Z 끌기</td><td>원·X·Y·Z 끌기</td><td>A D, W S, Q E(깊이)</td></tr>
-<tr><td>광선 방향</td><td>작은 원 끌기</td><td>작은 원 끌기</td><td>Z X, C V(깊이)</td></tr>
-<tr><td>시점 초기화</td><td>빈 곳 두 번 클릭</td><td>⟲ 버튼</td><td>0 (1·2·3: 정면·위·옆)</td></tr></table>
-<p>R은 전체 초기화, 스페이스는 자동 회전입니다. Shift를 함께 누르면 더 크게 움직이고, 슬라이더를 두 번 누르면 기본값으로 돌아갑니다.</p>
-<h3>빛은 왜 꺾일까? (굴절)</h3>
-<p>빛은 유리 안에서 공기보다 느려집니다. 비스듬히 들어가면 속도가 바뀌면서 길이 꺾입니다. 자전거가 비스듬히 모래밭에 들어갈 때, 먼저 닿은 바퀴가 느려져 방향이 틀어지는 것과 비슷합니다.</p>
-<h3>흰빛이 왜 무지개가 될까? (분산)</h3>
-<p>흰빛에는 여러 색이 섞여 있습니다. 유리 안에서는 색마다 속도가 조금씩 달라 꺾이는 정도도 다릅니다. 보라색은 많이, 빨간색은 적게 꺾여 색이 갈라집니다.</p>
-<h3>옆으로 새는 옅은 빛 (반사)</h3>
-<p>유리 표면에 닿은 빛은 대부분 통과하지만 일부는 거울처럼 튕깁니다. 일반 유리에 똑바로 비추면 약 4%가 반사되고, 아주 비스듬할수록 더 많이 반사됩니다.</p>
-<h3>밖으로 못 나가는 빛 (전반사)</h3>
-<p>유리에서 공기로 나갈 때 너무 비스듬하면 빛이 전부 안쪽으로 튕깁니다. 광통신 케이블이 빛을 가두어 보내는 원리입니다.</p>
-<h3>조절판의 숫자 읽기</h3>
-<ul><li><b>굴절률</b>: 빛이 얼마나 느려지는지 나타냅니다. 클수록 더 느려지고 더 잘 꺾입니다.</li>
-<li><b>입사각</b>: 빛이 면에 들어갈 때의 기울기입니다. 똑바로 들어가면 0°입니다.</li>
-<li><b>임계각</b>: 유리 안에서 이 각도보다 비스듬히 면에 닿으면 전반사합니다.</li>
-<li><b>편향각</b>: 처음 방향에서 최종적으로 얼마나 틀어졌는지입니다.</li></ul>
-<h3>재질 비교</h3>
-<table><tr><th>재질</th><th>굴절률</th><th>임계각</th><th>색 퍼짐</th></tr>
-<tr><td>물</td><td>1.33</td><td>48.6°</td><td>작음</td></tr>
-<tr><td>BK7 (렌즈용 유리)</td><td>1.52</td><td>41.3°</td><td>작음</td></tr>
-<tr><td>SF10 (분산이 큰 유리)</td><td>1.73</td><td>35.4°</td><td>큼</td></tr>
-<tr><td>다이아몬드</td><td>2.42</td><td>24.4°</td><td>큼</td></tr></table>
-<h3>직접 해 보기</h3>
-<ol><li>초기화한 뒤 재질을 물로 바꿔, 색이 퍼지는 폭을 비교해 보세요.</li>
-<li>시점을 '위'로 바꾸고 광선을 앞뒤로 옮겨 보세요.</li>
-<li>다이아몬드를 고르면 빛이 안에서 더 자주 튕깁니다. 반짝이는 이유 중 하나입니다.</li>
-<li>작은 원을 천천히 끌어 무지개가 나타나고 사라지는 각도를 찾아보세요.</li></ol>
-<h3>이 화면이 실제와 다른 점</h3>
-<p>약한 빛은 잘 보이도록 밝게 표시하고, 색은 화면이 낼 수 있는 색으로 흉내 냅니다. 회절과 흡수 현상은 계산하지 않습니다.</p>
-</dialog>
-<script>
-const guide=document.querySelector('#guide');
-document.querySelector('#help').onclick=()=>{guide.showModal();guide.scrollTop=0};
-document.querySelector('#close').onclick=()=>guide.close();
-guide.onclick=e=>{const r=guide.getBoundingClientRect();if(e.target===guide&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))guide.close()};
-</script>
-<script>
-const $=s=>document.querySelector(s), cv=$('#c'), g=cv.getContext('2d');
-const mk=()=>{const c=document.createElement('canvas');return[c,c.getContext('2d')]};
-const [L,l]=mk(), [B,b]=mk();
-const RAD=Math.PI/180, D=7, DEPTH=.7, IN=1/Math.sqrt(3);
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <!-- 구글 검색 색인 제외 -->
+  <meta name="googlebot" content="noindex" />
+  <title>3D 프리즘 시뮬레이터 | Prism-Raytracer</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      background: #131315;
+      color: #f2f2f0;
+      color-scheme: dark;
+      font: 13px "Pretendard Variable", Pretendard, system-ui, sans-serif;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+    }
+    body { display: flex; flex-direction: column; height: 100dvh; }
+    #stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+    canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+    header {
+      position: absolute;
+      left: calc(24px + env(safe-area-inset-left));
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+    h1 {
+      font: 600 clamp(64px, 8.8vw, 150px)/.9 "Pretendard Variable", Pretendard, system-ui, sans-serif;
+      letter-spacing: -.025em;
+    }
+    header p {
+      font-size: clamp(21px, 2.5vw, 40px);
+      line-height: 1.22;
+      letter-spacing: -.02em;
+      margin-top: .8em;
+    }
+    details {
+      flex: none;
+      max-height: 40%;
+      overflow: auto;
+      background: #1b1b1e;
+      border-top: 1px solid #34343a;
+      padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      font-size: 11.5px;
+      max-height: none !important;
+      overflow: hidden;
+    }
+    summary { padding: 13px 14px; cursor: pointer; font-weight: 500; min-height: 44px; }
+    .in {
+      padding: 0 14px 12px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 4px 22px;
+      align-items: center;
+      max-width: 1500px;
+      margin: 0 auto;
+    }
+    #sliders { display: contents; }
+    label { display: grid; grid-template-columns: 68px 1fr 40px; align-items: center; gap: 8px; height: 32px; }
+    input, select { width: 100%; min-width: 0; accent-color: #eee; }
+    select, button { font: inherit; color: inherit; background: #2a2a2e; border: 0; border-radius: 7px; padding: 8px; }
+    output { text-align: right; color: #999; font-variant-numeric: tabular-nums; }
+    .row { display: flex; gap: 8px; }
+    .row button { flex: 1; cursor: pointer; }
+    #info { color: #aaa; line-height: 1.5; white-space: normal; word-break: keep-all; }
+    header h1 { font-size: min(8.8vw, 17vh, 150px); }
+    header p { font-size: min(2.5vw, 4.6vh, 40px); }
+    @media (orientation: portrait) {
+      header { top: calc(20px + env(safe-area-inset-top)); transform: none; }
+      header h1 { font-size: min(17vw, 8vh, 150px); }
+      header p { font-size: min(5.4vw, 2.6vh, 40px); }
+    }
+    #help {
+      position: absolute;
+      top: calc(12px + env(safe-area-inset-top));
+      right: calc(12px + env(safe-area-inset-right));
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid #3a3a3f;
+      padding: 0;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+    #help svg { width: 22px; height: 22px; display: block; }
+    dialog {
+      margin: auto;
+      width: min(480px, calc(100% - 24px));
+      max-height: calc(100% - 32px);
+      padding: 0 20px 20px;
+      overflow: auto;
+      overscroll-behavior: contain;
+      background: #1b1b1e;
+      color: #e8e8e6;
+      border: 1px solid #333338;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.7;
+      word-break: keep-all;
+    }
+    dialog::backdrop { background: #000a; }
+    .top {
+      position: sticky;
+      top: 0;
+      background: #1b1b1e;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 0 10px;
+    }
+    dialog h2 { font-size: 18px; }
+    dialog h3 { font-size: 15px; margin: 18px 0 4px; color: #fff; }
+    dialog table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    dialog th, dialog td { text-align: left; padding: 5px 4px; border-bottom: 1px solid #333338; }
+    dialog ol, dialog ul { padding-left: 20px; }
+    @media (pointer: coarse) {
+      label { height: 44px; }
+      input[type=range] { height: 44px; }
+      select, .row button { min-height: 44px; }
+    }
+    /* 안전지대 */
+    #gap {
+      flex: none;
+      height: 24px;
+      display: grid;
+      place-items: center;
+      background: #0c0c0e;
+      border-top: 1px solid #2c2c30;
+      touch-action: none;
+    }
+    /* 작은 조절 메뉴 */
+    details summary { min-height: 32px; padding: 7px 12px; }
+    details .in { padding: 0 10px 8px; grid-template-columns: repeat(auto-fit, minmax(158px, 1fr)); gap: 0 14px; }
+    details label { grid-template-columns: 56px minmax(0, 1fr) 34px; gap: 5px; height: 26px; }
+    details label:has(select) { grid-template-columns: 28px minmax(0, 1fr); }
+    details select, details .row button { padding: 3px 6px; height: 26px; }
+    details #info { grid-column: 1 / -1; line-height: 1.4; padding-top: 3px; }
+    @media (pointer: coarse) {
+      details label { height: 32px; }
+      details input[type=range] { height: 32px; }
+      details select, details .row button { min-height: 32px; height: 32px; }
+      details summary { min-height: 36px; padding: 9px 12px; }
+    }
+    details, summary, details label, details button, output { writing-mode: horizontal-tb; white-space: nowrap; }
+    @media (orientation: landscape) and (max-height: 500px) {
+      #gap { height: 10px; }
+      details { max-height: 46%; font-size: 11px; }
+      details summary { min-height: 28px; padding: 6px 12px; }
+      details .in { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 10px; padding-bottom: 4px; }
+      details label { height: 28px; grid-template-columns: 48px minmax(0, 1fr) 28px; gap: 3px; }
+      details label input[type=range] { height: 28px; }
+      details label:has(select) { grid-template-columns: 24px minmax(0, 1fr); }
+      details select, details .row button { height: 26px; min-height: 26px; }
+      #info br { display: none; }
+      #info br + * { margin-left: 8px; }
+    }
+    #tools {
+      position: absolute;
+      left: calc(8px + env(safe-area-inset-left));
+      bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      font-size: 12px;
+      background: #1b1b1ee6;
+      border: 1px solid #2c2c30;
+      border-radius: 10px;
+      padding: 4px;
+    }
+    #tools span { color: #999; padding: 0 4px; }
+    #tools i { width: 1px; height: 20px; background: #3a3a40; margin: 0 3px; }
+    #tools button { height: 34px; padding: 0 9px; cursor: pointer; }
+    #tools button[aria-pressed=true] { background: #e8e8e6; color: #131315; }
+    @media (max-width: 420px) {
+      #tools span { display: none; }
+      #tools button { padding: 0 7px; }
+      #tools i { margin: 0; }
+    }
+    #stage.compact header { top: 8px; transform: none; }
+    #stage.compact header h1 { font-size: 24px; }
+    #stage.compact header p { font-size: 13px; margin-top: 6px; }
+    @media (max-width: 499px) {
+      details .in { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px; }
+      details label { grid-template-columns: 50px minmax(0, 1fr) 30px; }
+      dialog table { font-size: 11px; }
+      dialog th, dialog td { padding: 4px 2px; }
+    }
+    #help:focus-visible, #tools button:focus-visible { outline: 2px solid #6ab8ff; outline-offset: 2px; }
+    canvas:focus { outline: none; }
+    canvas:focus-visible { outline: 2px solid #6ab8ff; outline-offset: -2px; }
+    header h1 { font-size: min(3.8vw, 7vh, 60px); white-space: nowrap; }
+    @media (orientation: portrait) { header h1 { font-size: min(10vw, 4.8vh, 68px); } }
+  </style>
+</head>
+<body>
+  <main id="stage">
+    <canvas id="c" tabindex="0" aria-label="3D 프리즘. 끌어서 회전하고, 원형 손잡이로 광선의 위치와 각도를 조절합니다."></canvas>
+    <header>
+      <h1>Prism-Raytracer</h1>
+      <p>A 3D prism simulator,<br>ray-traced in vanilla JS.</p>
+    </header>
+    <button id="help" aria-label="광학 설명 열기" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <circle cx="12" cy="12" r="10" />
+        <path d="M12 11v6" />
+        <path d="M12 7.2v.1" stroke-width="2.6" />
+      </svg>
+    </button>
+    <div id="tools">
+      <span>빈 곳 끌기</span>
+      <button data-drag="view" aria-pressed="true">시점</button>
+      <button data-drag="prism" aria-pressed="false">프리즘</button>
+      <i></i>
+      <button data-cam="0,0">정면</button>
+      <button data-cam="0,89">위</button>
+      <button data-cam="-89,0">옆</button>
+      <button id="home" aria-label="시점과 확대 초기화">⟲</button>
+    </div>
+  </main>
 
-/* 조절값: [이름, 라벨, 최소, 최대, 초기값, 단위] */
-const defs=[['rx','상하 회전',-180,180,-8,'°'],['ry','좌우 회전',-180,180,14,'°'],['rz','평면 회전',-180,180,0,'°'],
- ['th','광선 각도',-180,180,149,'°'],['ph','깊이 각도',-89,89,0,'°'],
- ['sx','광선 X',-3,3,1.05,''],['sy','광선 Y',-2.5,2.5,-.16,''],['sz','광선 깊이',-3,3,0,'']];
-const P={};
-$('#sliders').innerHTML=defs.map(([k,n,a,z,,u])=>`<label>${n}<input id="${k}" type="range" min="${a}" max="${z}" step="${u?1:.01}"><output id="o_${k}"></output></label>`).join('');
-function set(k,v){
-  const d=defs.find(x=>x[0]===k), a=d[2], z=d[3];
-  if(z===180) v=((v+180)%360+360)%360-180; else v=Math.max(a,Math.min(z,v));
-  P[k]=v; $('#'+k).value=v; $('#o_'+k).textContent=d[5]?Math.round(v)+'°':v.toFixed(2);
-}
-defs.forEach(d=>{set(d[0],d[4]);$('#'+d[0]).oninput=e=>set(d[0],+e.target.value)});
+  <div id="gap" aria-hidden="true"></div>
 
-/* 벡터 */
-const dot=(a,c)=>a[0]*c[0]+a[1]*c[1]+a[2]*c[2];
-const add=(a,c,s=1)=>[a[0]+c[0]*s,a[1]+c[1]*s,a[2]+c[2]*s];
-const planes=[[30,IN],[150,IN],[270,IN]].map(([a,h])=>({n:[Math.cos(a*RAD),Math.sin(a*RAD),0],h}))
- .concat([{n:[0,0,1],h:DEPTH},{n:[0,0,-1],h:DEPTH}]);
-let M;
-function matrix(){
-  const [x,y,z]=[P.rx*RAD,P.ry*RAD,P.rz*RAD], c=Math.cos, s=Math.sin;
-  const mul=(a,q)=>a.map(r=>[0,1,2].map(j=>r[0]*q[0][j]+r[1]*q[1][j]+r[2]*q[2][j]));
-  M=mul([[c(z),-s(z),0],[s(z),c(z),0],[0,0,1]], mul([[1,0,0],[0,c(x),-s(x)],[0,s(x),c(x)]],[[c(y),0,s(y)],[0,1,0],[-s(y),0,c(y)]]));
-}
-const toWorld=v=>M.map(r=>dot(r,v));
-const toLocal=v=>[0,1,2].map(j=>M[0][j]*v[0]+M[1][j]*v[1]+M[2][j]*v[2]);
+  <details id="panel">
+    <summary>프리즘·광선 조절</summary>
+    <div class="in">
+      <div id="sliders"></div>
+      <label>
+        재질
+        <select id="mat">
+          <option value="1.6897,0.01342">SF10 유리</option>
+          <option value="1.5046,0.00420">BK7 유리</option>
+          <option value="1.3240,0.00310">물</option>
+          <option value="2.3818,0.01212">다이아몬드</option>
+        </select>
+      </label>
+      <div class="row">
+        <button id="spin">자동 회전</button>
+        <button id="reset">초기화</button>
+      </div>
+      <div id="info" aria-live="polite"></div>
+    </div>
+  </details>
 
-/* 물리: 코시 분산식, 스넬 법칙, 프레넬 반사율(비편광), 전반사 */
-function interact(d,n,n1,n2){ // n: 입사 쪽을 향하는 단위 법선
-  const ci=Math.min(1,-dot(d,n)), eta=n1/n2, k=1-eta*eta*(1-ci*ci);
-  const r=add(d,n,2*ci);
-  if(k<0) return {r,Rs:1,Rp:1,t:null};
-  const ct=Math.sqrt(k);
-  const rs=(n1*ci-n2*ct)/(n1*ci+n2*ct), rp=(n2*ci-n1*ct)/(n2*ci+n1*ct);
-  return {r,Rs:rs*rs,Rp:rp*rp,t:add([d[0]*eta,d[1]*eta,d[2]*eta],n,eta*ci-ct)};
-}
-function enter(o,d){
-  let t0=-1e9,t1=1e9,face=-1;
-  for(let i=0;i<5;i++){
-    const p=planes[i], den=dot(p.n,d), dist=p.h-dot(p.n,o);
-    if(Math.abs(den)<1e-9){if(dist<0)return null;continue}
-    const t=dist/den;
-    if(den<0){if(t>t0){t0=t;face=i}} else t1=Math.min(t1,t);
-  }
-  return t0>0&&t0<t1?{t:t0,i:face}:null;
-}
-function leave(o,d){
-  let best={t:1e9,i:0};
-  planes.forEach((p,i)=>{const den=dot(p.n,d); if(den>1e-9){const t=(p.h-dot(p.n,o))/den;if(t<best.t)best={t,i}}});
-  return best;
-}
-function trace(o,d,n){ // 프리즘 로컬 좌표
-  const out={}, h=enter(o,d);
-  if(!h){out.miss={p:o,q:add(o,d,40),I:1};return out}
-  const E=add(o,d,h.t), e=interact(d,planes[h.i].n,1,n);
-  out.a={p:o,q:E,I:1};
-  out['r'+h.i]={p:E,q:add(E,e.r,20),I:(e.Rs+e.Rp)/2};
-  let pos=E, dir=e.t, Is=1-e.Rs, Ip=1-e.Rp, I=(Is+Ip)/2, key=''+h.i;
-  for(let k=0;k<16&&dir&&I>.001;k++){
-    const x=leave(pos,dir), H=add(pos,dir,x.t), m=planes[x.i].n;
-    out[key+'i']={p:pos,q:H,I}; key+=x.i;
-    const s=interact(dir,[-m[0],-m[1],-m[2]],n,1);
-    if(s.t) out[key+'o']={p:H,q:add(H,s.t,20),I:(Is*(1-s.Rs)+Ip*(1-s.Rp))/2};
-    Is*=s.Rs; Ip*=s.Rp; I=(Is+Ip)/2; pos=H; dir=s.r;
-  }
-  return out;
-}
+  <dialog id="guide" aria-labelledby="gt">
+    <div class="top">
+      <h2 id="gt">프리즘 속 빛 이야기</h2>
+      <button id="close">닫기</button>
+    </div>
+    <h3>조작 방법</h3>
+    <table>
+      <tr><th>하려는 일</th><th>마우스</th><th>터치</th><th>키보드</th></tr>
+      <tr><td>시점 돌리기</td><td>빈 곳 끌기</td><td>한 손가락</td><td>방향키</td></tr>
+      <tr><td>프리즘 돌리기</td><td>오른쪽 버튼 끌기</td><td>'프리즘' 선택 후 끌기</td><td>P 누른 뒤 방향키</td></tr>
+      <tr><td>평면 회전</td><td>Shift+휠</td><td>두 손가락 비틀기</td><td>[ ]</td></tr>
+      <tr><td>확대·축소</td><td>휠</td><td>두 손가락 벌리기</td><td>+ −</td></tr>
+      <tr><td>광선 이동</td><td>원·X·Y·Z 끌기</td><td>원·X·Y·Z 끌기</td><td>A D, W S, Q E(깊이)</td></tr>
+      <tr><td>광선 방향</td><td>작은 원 끌기</td><td>작은 원 끌기</td><td>Z X, C V(깊이)</td></tr>
+      <tr><td>시점 초기화</td><td>빈 곳 두 번 클릭</td><td>⟲ 버튼</td><td>0 (1·2·3: 정면·위·옆)</td></tr>
+    </table>
+    <p>R은 전체 초기화, 스페이스는 자동 회전입니다. Shift를 함께 누르면 더 크게 움직이고, 슬라이더를 두 번 누르면 기본값으로 돌아갑니다.</p>
+    <h3>빛은 왜 꺾일까? (굴절)</h3>
+    <p>빛은 유리 안에서 공기보다 느려집니다. 비스듬히 들어가면 속도가 바뀌면서 길이 꺾입니다. 자전거가 비스듬히 모래밭에 들어갈 때, 먼저 닿은 바퀴가 느려져 방향이 틀어지는 것과 비슷합니다.</p>
+    <h3>흰빛이 왜 무지개가 될까? (분산)</h3>
+    <p>흰빛에는 여러 색이 섞여 있습니다. 유리 안에서는 색마다 속도가 조금씩 달라 꺾이는 정도도 다릅니다. 보라색은 많이, 빨간색은 적게 꺾여 색이 갈라집니다.</p>
+    <h3>옆으로 새는 옅은 빛 (반사)</h3>
+    <p>유리 표면에 닿은 빛은 대부분 통과하지만 일부는 거울처럼 튕깁니다. 일반 유리에 똑바로 비추면 약 4%가 반사되고, 아주 비스듬할수록 더 많이 반사됩니다.</p>
+    <h3>밖으로 못 나가는 빛 (전반사)</h3>
+    <p>유리에서 공기로 나갈 때 너무 비스듬하면 빛이 전부 안쪽으로 튕깁니다. 광통신 케이블이 빛을 가두어 보내는 원리입니다.</p>
+    <h3>조절판의 숫자 읽기</h3>
+    <ul>
+      <li><b>굴절률</b>: 빛이 얼마나 느려지는지 나타냅니다. 클수록 더 느려지고 더 잘 꺾입니다.</li>
+      <li><b>입사각</b>: 빛이 면에 들어갈 때의 기울기입니다. 똑바로 들어가면 0°입니다.</li>
+      <li><b>임계각</b>: 유리 안에서 이 각도보다 비스듬히 면에 닿으면 전반사합니다.</li>
+      <li><b>편향각</b>: 처음 방향에서 최종적으로 얼마나 틀어졌는지입니다.</li>
+    </ul>
+    <h3>재질 비교</h3>
+    <table>
+      <tr><th>재질</th><th>굴절률</th><th>임계각</th><th>색 퍼짐</th></tr>
+      <tr><td>물</td><td>1.33</td><td>48.6°</td><td>작음</td></tr>
+      <tr><td>BK7 (렌즈용 유리)</td><td>1.52</td><td>41.3°</td><td>작음</td></tr>
+      <tr><td>SF10 (분산이 큰 유리)</td><td>1.73</td><td>35.4°</td><td>큼</td></tr>
+      <tr><td>다이아몬드</td><td>2.42</td><td>24.4°</td><td>큼</td></tr>
+    </table>
+    <h3>직접 해 보기</h3>
+    <ol>
+      <li>초기화한 뒤 재질을 물로 바꿔, 색이 퍼지는 폭을 비교해 보세요.</li>
+      <li>시점을 '위'로 바꾸고 광선을 앞뒤로 옮겨 보세요.</li>
+      <li>다이아몬드를 고르면 빛이 안에서 더 자주 튕깁니다. 반짝이는 이유 중 하나입니다.</li>
+      <li>작은 원을 천천히 끌어 무지개가 나타나고 사라지는 각도를 찾아보세요.</li>
+    </ol>
+    <h3>이 화면이 실제와 다른 점</h3>
+    <p>약한 빛은 잘 보이도록 밝게 표시하고, 색은 화면이 낼 수 있는 색으로 흉내 냅니다. 회절과 흡수 현상은 계산하지 않습니다.</p>
+  </dialog>
 
-/* 파장 400~700nm */
-const N=40, waves=[...Array(N)].map((_,i)=>{
-  const w=700-300*i/(N-1);
-  let c= w<440?[(440-w)/60,0,1]: w<490?[0,(w-440)/50,1]: w<510?[0,1,(510-w)/20]: w<580?[(w-510)/70,1,0]: w<645?[1,(645-w)/65,0]:[1,0,0];
-  const f=w<420?.5+.5*(w-400)/20:1;
-  return {um:w/1000,rgb:c.map(v=>v*f)};
-});
-const sum=[0,1,2].map(k=>waves.reduce((a,w)=>a+w.rgb[k],0));
-const nOf=um=>{const [A,Bc]=$('#mat').value.split(',').map(Number);return A+Bc/(um*um)};
+  <script>
+    const guide = document.querySelector('#guide');
+    document.querySelector('#help').onclick = () => { guide.showModal(); guide.scrollTop = 0; };
+    document.querySelector('#close').onclick = () => guide.close();
+    guide.onclick = (e) => {
+      const r = guide.getBoundingClientRect();
+      if (e.target === guide && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) {
+        guide.close();
+      }
+    };
+  </script>
 
-let W,H,dpr,S,cx,cy;
-function resize(){
-  dpr=Math.min(devicePixelRatio||1,2);W=Math.max(1,cv.clientWidth);H=Math.max(1,cv.clientHeight);
-  $('#stage').classList.toggle('compact',H<280);
-  cv.width=L.width=W*dpr;cv.height=L.height=H*dpr;B.width=Math.ceil(W/7);B.height=Math.ceil(H/7);
-  const text=document.querySelector('header p').getBoundingClientRect();
-  if(innerHeight>innerWidth){
-    const top=text.bottom+12, free=H-top-52;
-    S=Math.min(W*.62,free*.9);cx=W*.43;cy=top+free/2+S*.14;
-  }else{
-    const left=text.right+16, free=W-left;
-    S=Math.min(free*.68,(H-52)*.76);cx=left+free*.47;cy=(H-52)*.56;
-  }
-  S=Math.max(40,S);
-}
-const HOME={yaw:-24,pitch:16};let cam={...HOME}, zm=1;
-const zoom=f=>{zm=Math.max(.5,Math.min(2.5,zm*f))};
-function camRows(){const a=cam.yaw*RAD,b=cam.pitch*RAD,c=Math.cos,n=Math.sin;
-  return[[c(a),0,n(a)],[n(b)*n(a),c(b),-n(b)*c(a)],[-c(b)*n(a),n(b),c(b)*c(a)]]}
-const view=v=>camRows().map(r=>dot(r,v));
-const unview=v=>{const m=camRows();return[0,1,2].map(j=>m[0][j]*v[0]+m[1][j]*v[1]+m[2][j]*v[2])};
-const pv=v=>{const k=S*zm/2*D/(D-Math.min(v[2],D-1));return[cx+v[0]*k,cy-v[1]*k]};
-const proj=v=>pv(view(v));
-const clip=(p,q)=>{const lim=D-1;if(q[2]<=lim)return q;const t=(lim-p[2])/(q[2]-p[2]);return add(p,add(q,p,-1),t)};
-const source=()=>[P.sx,P.sy,P.sz];
-const direction=()=>{const t=P.th*RAD,f=P.ph*RAD;return[Math.cos(t)*Math.cos(f),Math.sin(t)*Math.cos(f),Math.sin(f)]};
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const cv = $('#c');
+    const g = cv.getContext('2d');
+    const mk = () => {
+      const c = document.createElement('canvas');
+      return [c, c.getContext('2d')];
+    };
+    const [L, l] = mk();
+    const [B, b] = mk();
+    const RAD = Math.PI / 180;
+    const D = 7;
+    const DEPTH = 0.7;
+    const IN = 1 / Math.sqrt(3);
 
-function drawLight(){
-  const d=direction(), o=add(source(),d,-12), lo=toLocal(o), ld=toLocal(d);
-  const all=waves.map(w=>trace(lo,ld,nOf(w.um)));
-  const scr=s=>{const p=view(toWorld(s.p)),q=clip(p,view(toWorld(s.q)));return[pv(p),pv(q)]};
-  const w=Math.max(2.5,S*.012);
-  l.setTransform(dpr,0,0,dpr,0,0);l.clearRect(0,0,W,H);l.globalCompositeOperation='lighter';l.lineCap='round';
-  const line=(a,z,width,style)=>{l.strokeStyle=style;l.lineWidth=width;l.beginPath();l.moveTo(...a);l.lineTo(...z);l.stroke()};
-  const first=all[0].a||all[0].miss, [a0,a1]=scr(first);
-  line(a0,a1,w*2.4,'rgba(255,255,255,.14)');line(a0,a1,w,'rgba(255,255,255,.9)');
-  for(let i=0;i<N;i++)for(const key in all[i]){
-    if(key==='a'||key==='miss')continue;
-    const s=all[i][key], [p,q]=scr(s), alpha=Math.pow(s.I,.6); // 약한 반사광이 보이도록 톤 보정
-    line(p,q,w,`rgba(${waves[i].rgb.map((v,k)=>Math.round(v*612/sum[k]))},${alpha})`);
-    const n=all[i+1]&&all[i+1][key];
-    if(n){const [p2,q2]=scr(n);l.fillStyle=`rgba(${waves[i].rgb.map(v=>v*255|0)},${alpha*.9})`;
-      l.beginPath();l.moveTo(...p);l.lineTo(...q);l.lineTo(...q2);l.lineTo(...p2);l.fill()}
-  }
-}
+    /* 조절값: [이름, 라벨, 최소, 최대, 초기값, 단위] */
+    const defs = [
+      ['rx', '상하 회전', -180, 180, -8, '°'],
+      ['ry', '좌우 회전', -180, 180, 14, '°'],
+      ['rz', '평면 회전', -180, 180, 0, '°'],
+      ['th', '광선 각도', -180, 180, 149, '°'],
+      ['ph', '깊이 각도', -89, 89, 0, '°'],
+      ['sx', '광선 X', -3, 3, 1.05, ''],
+      ['sy', '광선 Y', -2.5, 2.5, -0.16, ''],
+      ['sz', '광선 깊이', -3, 3, 0, '']
+    ];
+    const P = {};
+    $('#sliders').innerHTML = defs
+      .map(([k, n, a, z, , u]) => `<label>${n}<input id="${k}" type="range" min="${a}" max="${z}" step="${u ? 1 : 0.01}"><output id="o_${k}"></output></label>`)
+      .join('');
 
-/* 3D 프리즘 */
-const V=[90,210,330].flatMap(a=>[DEPTH,-DEPTH].map(z=>[Math.cos(a*RAD)*2*IN,Math.sin(a*RAD)*2*IN,z]));
-const F=[[[4,5,1,0],[.866,.5,0]],[[0,1,3,2],[-.866,.5,0]],[[2,3,5,4],[0,-1,0]],[[0,2,4],[0,0,1]],[[1,5,3],[0,0,-1]]];
-function drawPrism(){
-  const w=V.map(toWorld), s=w.map(proj);
-  F.map(([ids,n])=>{
-    const c=view(ids.reduce((a,i)=>add(a,w[i],1/ids.length),[0,0,0])), nw=view(toWorld(n));
-    const eye=add([0,0,D],c,-1), cos=dot(nw,eye)/Math.hypot(...eye);
-    return {ids,nw,cos,z:c[2]};
-  }).sort((a,c)=>a.z-c.z).forEach(f=>{
-    const front=f.cos>0, fres=.04+.96*Math.pow(1-Math.abs(f.cos),5);
-    const spec=Math.pow(Math.max(0,dot(f.nw,[-.45,.6,.66])),12);
-    g.beginPath();f.ids.forEach((i,k)=>k?g.lineTo(...s[i]):g.moveTo(...s[i]));g.closePath();
-    g.fillStyle=`rgba(220,230,255,${front?.025+fres*.3+spec*.14:.015})`;g.fill();
-    g.strokeStyle=`rgba(255,255,255,${front?.4+fres*.5:.14})`;g.lineWidth=front?1.6:1;g.lineJoin='round';g.stroke();
-  });
-}
-const AXES=[[[1,0,0],'#ff6b6b','X'],[[0,1,0],'#5ddc8a','Y'],[[0,0,1],'#5aa9ff','Z']];
-const unit=()=>2/(S*zm); // 화면 1px에 해당하는 길이(대략)
-function handles(){
-  const d=direction(), o=source(), r={move:proj(o),angle:proj(add(o,d,44*unit()))};
-  AXES.forEach(([a,,n])=>{const t=proj(add(o,a,Math.min(72,H*.34)*unit()));if(Math.hypot(t[0]-r.move[0],t[1]-r.move[1])>20)r[n]=t});
-  return r;
-}
-function seg(a,z,style,w,dash){g.setLineDash(dash||[]);g.strokeStyle=style;g.lineWidth=w;g.beginPath();g.moveTo(...a);g.lineTo(...z);g.stroke();g.setLineDash([])}
-function drawFloor(){
-  for(let i=-4;i<=4;i++){const t=i*.5;
-    seg(proj([t,-1.4,-2]),proj([t,-1.4,2]),'rgba(255,255,255,.07)',1);
-    seg(proj([-2,-1.4,t]),proj([2,-1.4,t]),'rgba(255,255,255,.07)',1)}
-}
-const coarse=matchMedia('(pointer:coarse)'), BIG=()=>coarse.matches?1.25:1;
-let hot=null;
-function dot2(p,r,fill,stroke){r*=BIG();g.beginPath();g.arc(p[0],p[1],r,0,7);g.fillStyle=fill;g.fill();g.strokeStyle=stroke;g.lineWidth=2;g.stroke()}
-function drawHandles(){
-  const h=handles(), o=source(), foot=proj([o[0],-1.4,o[2]]);
-  seg(h.move,foot,'rgba(255,255,255,.4)',1,[4,4]);dot2(foot,4,'rgba(255,255,255,.25)','transparent');
-  AXES.forEach(([,col,n])=>{if(!h[n])return;seg(h.move,h[n],col,2.5);dot2(h[n],9,col,col);
-    g.fillStyle='#000';g.font='600 11px "Pretendard Variable",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(n,h[n][0],h[n][1])});
-  dot2(h.move,11,'rgba(255,255,255,.35)','#fff');dot2(h.angle,8,'#131315','#fff');
-  const act=mode&&h[mode]?mode:hot; // 가리키거나 잡은 손잡이 표시
-  if(h[act]){g.beginPath();g.arc(h[act][0],h[act][1],17*BIG(),0,7);g.strokeStyle='#fff';g.lineWidth=2;g.stroke();
-    const label={move:'위치 이동',angle:'광선 방향',X:'좌우 이동',Y:'상하 이동',Z:'깊이 이동'}[act];
-    g.font='12px "Pretendard Variable",sans-serif';g.textAlign='center';g.textBaseline='middle';
-    const w=g.measureText(label).width+16, x=Math.max(w/2+4,Math.min(W-w/2-4,h[act][0])), y=Math.max(14,h[act][1]-34*BIG());
-    g.fillStyle='#000d';g.fillRect(x-w/2,y-11,w,22);g.fillStyle='#fff';g.fillText(label,x,y)}
-}
+    function set(k, v) {
+      const d = defs.find((x) => x[0] === k);
+      const a = d[2];
+      const z = d[3];
+      if (z === 180) v = ((v + 180) % 360 + 360) % 360 - 180;
+      else v = Math.max(a, Math.min(z, v));
+      P[k] = v;
+      $('#' + k).value = v;
+      $('#o_' + k).textContent = d[5] ? Math.round(v) + '°' : v.toFixed(2);
+    }
 
-/* 조작: 축 화살표 = 한 방향 이동, 큰 원 = 화면 방향 이동, 작은 원 = 3D 각도, 빈 곳 = 시점 또는 프리즘 */
-const pts=new Map();let mode=null, spin=false, twist=null;
-const stopSpin=()=>{spin=false;$('#spin').textContent='자동 회전'};
-const two=()=>{const [a,c]=[...pts.values()];return{a:Math.atan2(c.y-a.y,c.x-a.x),d:Math.hypot(c.x-a.x,c.y-a.y)}};
-const pick=e=>{const h=handles(),x=e.clientX,y=e.clientY;let best=null,bd=e.pointerType==='touch'?32:20;
-  for(const k in h){const q=Math.hypot(x-h[k][0],y-h[k][1]);if(q<bd){bd=q;best=k}}return best};
-let dragMode='view', grab=[0,0], grabZ=0;
-function setSource(v){set('sx',v[0]);set('sy',v[1]);set('sz',v[2])}
-function atDepth(e){const k=S*zm/2*D/(D-grabZ);return unview([(e.clientX-grab[0]-cx)/k,(cy-e.clientY+grab[1])/k,grabZ])}
-cv.onpointerdown=e=>{
-  cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(pts.size===2){mode='twist';twist=two();return}
-  document.activeElement?.blur(); // 슬라이더 사용 후에도 방향키가 장면에 적용되도록
-  const h=handles(), best=e.button===2?null:pick(e);
-  if(best){
-    mode=best;grab=[e.clientX-h[best][0],e.clientY-h[best][1]];
-    grabZ=view(best==='angle'?add(source(),direction(),44*unit()):source())[2];
-  }else mode=e.button===2?(dragMode==='view'?'prism':'view'):e.shiftKey?'roll':dragMode;
-  cv.style.cursor='grabbing';
-  if(mode==='prism'||mode==='roll')stopSpin();
-};
-cv.onpointermove=e=>{
-  const p=pts.get(e.pointerId);
-  if(!p){hot=e.pointerType==='mouse'?pick(e):null;cv.style.cursor=hot?'pointer':'grab';return}
-  const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
-  if(mode==='twist'){if(pts.size===2){const n=two();let q=(n.a-twist.a)/RAD;q=((q+540)%360)-180;set('rz',P.rz-q);if(twist.d>10)zoom(n.d/twist.d);twist=n}}
-  else if(mode==='view'){cam.yaw+=dx*.4;cam.pitch=Math.max(-89,Math.min(89,cam.pitch+dy*.4))}
-  else if(mode==='prism'){ // 화면 기준 회전
-    set('ry',P.ry+dx*.4);set('rx',P.rx+dy*.4)}
-  else if(mode==='roll')set('rz',P.rz-dx*.4);
-  else if(mode==='move')setSource(atDepth(e));
-  else if(mode==='angle'){
-    const v=add(atDepth(e),source(),-1), m=Math.hypot(...v);
-    if(m>1e-3){set('th',Math.atan2(v[1],v[0])/RAD);set('ph',Math.asin(v[2]/m)/RAD)}
-  }else{
-    const ax=AXES.find(a=>a[2]===mode);if(!ax)return;
-    const o=source(), a=proj(o), z=proj(add(o,ax[0],.5)), ux=z[0]-a[0], uy=z[1]-a[1], len=ux*ux+uy*uy;
-    if(len>25)setSource(add(o,ax[0],(dx*ux+dy*uy)/len*.5));
-  }
-};
-cv.onpointerleave=()=>{if(!pts.size)hot=null};
-cv.onpointerup=cv.onpointercancel=e=>{cv.style.cursor='grab';pts.delete(e.pointerId);if(!pts.size)mode=null;else if(mode==='twist')mode='idle'};
-cv.addEventListener('wheel',e=>{e.preventDefault();const d=(e.deltaY||e.deltaX)*(e.deltaMode?30:1);
-  if(e.shiftKey){stopSpin();set('rz',P.rz+d*.08)}else zoom(Math.exp(-d*.0012))},{passive:false});
-const homeView=()=>{cam={...HOME};zm=1};
-cv.ondblclick=e=>{if(!pick(e))homeView()};
-defs.forEach(d=>{$('#'+d[0]).ondblclick=()=>set(d[0],d[4])});
-function setDrag(m){dragMode=m;document.querySelectorAll('[data-drag]').forEach(y=>y.setAttribute('aria-pressed',y.dataset.drag===m))}
-addEventListener('keydown',e=>{
-  if(e.ctrlKey||e.metaKey||e.altKey||guide.open||e.target.tagName==='SELECT')return;
-  const c=e.code, n=e.shiftKey?3:1;
-  if(c.startsWith('Arrow')){
-    if(e.target.tagName==='INPUT')return; // 슬라이더는 기본 동작
-    const x=(c==='ArrowRight')-(c==='ArrowLeft'), y=(c==='ArrowDown')-(c==='ArrowUp');
-    if(dragMode==='view'){cam.yaw+=x*4*n;cam.pitch=Math.max(-89,Math.min(89,cam.pitch+y*4*n))}
-    else{stopSpin();set('ry',P.ry+x*4*n);set('rx',P.rx+y*4*n)}
-  }else{
-    const move={KeyA:['sx',-.05],KeyD:['sx',.05],KeyW:['sy',.05],KeyS:['sy',-.05],KeyQ:['sz',-.05],KeyE:['sz',.05],
-      KeyZ:['th',2],KeyX:['th',-2],KeyC:['ph',-2],KeyV:['ph',2],BracketLeft:['rz',4],BracketRight:['rz',-4]}[c];
-    const views={Digit1:[0,0],Digit2:[0,89],Digit3:[-89,0]}[c];
-    if(move){if(move[0]==='rz')stopSpin();set(move[0],P[move[0]]+move[1]*n)}
-    else if(views)cam={yaw:views[0],pitch:views[1]};
-    else if(c==='Equal'||c==='NumpadAdd')zoom(1.1);
-    else if(c==='Minus'||c==='NumpadSubtract')zoom(1/1.1);
-    else if(c==='Digit0')homeView();
-    else if(c==='KeyP')setDrag(dragMode==='view'?'prism':'view');
-    else if(c==='KeyR')$('#reset').click();
-    else if(c==='Space'&&e.target.tagName!=='BUTTON'&&e.target.tagName!=='SUMMARY')$('#spin').click();
-    else return;
-  }
-  e.preventDefault();
-});
-cv.oncontextmenu=e=>e.preventDefault();
-$('#spin').onclick=()=>{spin=!spin;$('#spin').textContent=spin?'회전 정지':'자동 회전'};
-$('#reset').onclick=()=>{cam={...HOME};zm=1;stopSpin();defs.forEach(d=>set(d[0],d[4]));$('#mat').selectedIndex=0};
+    defs.forEach((d) => {
+      set(d[0], d[4]);
+      $('#' + d[0]).oninput = (e) => set(d[0], +e.target.value);
+    });
 
-function info(){
-  const n=nOf(.589), lo=toLocal(add(source(),direction(),-12)), ld=toLocal(direction()), h=enter(lo,ld);
-  let text=`굴절률(589nm) ${n.toFixed(3)} · 임계각 ${(Math.asin(1/n)/RAD).toFixed(1)}°<br>`;
-  if(!h)text+='광선이 프리즘을 비껴갑니다';
-  else{
-    text+=`입사각 ${(Math.acos(Math.min(1,-dot(ld,planes[h.i].n)))/RAD).toFixed(1)}°`;
-    const t=trace(lo,ld,n), k=Object.keys(t).find(k=>k.length===3&&k[2]==='o');
-    if(k){const v=add(t[k].q,t[k].p,-1);text+=` · 편향각 ${(Math.acos(Math.max(-1,Math.min(1,dot(v,ld)/Math.hypot(...v))))/RAD).toFixed(1)}°`}
-    else text+=' · 첫 출사면에서 전반사';
-  }
-  const el=$('#info');if(el.dataset.t!==text||!el.innerHTML){el.dataset.t=text;el.innerHTML=text.replace('<br>','<span> </span><br>')}
-}
-let prev=0;
-function frame(now){
-  const dt=Math.min(50,now-prev);prev=now;
-  if(spin)set('ry',P.ry+dt*.02);
-  matrix();drawLight();
-  b.clearRect(0,0,B.width,B.height);b.drawImage(L,0,0,B.width,B.height);
-  g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;
-  g.fillStyle='#131315';g.fillRect(0,0,cv.width,cv.height);
-  g.globalCompositeOperation='lighter';g.globalAlpha=.65;g.drawImage(B,0,0,cv.width,cv.height);
-  g.globalAlpha=1;g.drawImage(L,0,0);g.globalCompositeOperation='source-over';
-  g.setTransform(dpr,0,0,dpr,0,0);drawFloor();drawPrism();drawHandles();info();
-  requestAnimationFrame(frame);
-}
-document.querySelectorAll('[data-drag]').forEach(x=>x.onclick=()=>setDrag(x.dataset.drag));
-document.querySelectorAll('[data-cam]').forEach(x=>x.onclick=()=>{const [yaw,pitch]=x.dataset.cam.split(',').map(Number);cam={yaw,pitch}});
-$('#home').onclick=homeView;
-new ResizeObserver(resize).observe(cv);
-document.fonts.ready.then(resize);
-document.fonts.addEventListener('loadingdone',resize);
-resize();$('#panel').open=innerHeight>700;requestAnimationFrame(frame);
-</script></body></html>
+    /* 벡터 */
+    const dot = (a, c) => a[0] * c[0] + a[1] * c[1] + a[2] * c[2];
+    const add = (a, c, s = 1) => [a[0] + c[0] * s, a[1] + c[1] * s, a[2] + c[2] * s];
+    const planes = [[30, IN], [150, IN], [270, IN]]
+      .map(([a, h]) => ({ n: [Math.cos(a * RAD), Math.sin(a * RAD), 0], h }))
+      .concat([{ n: [0, 0, 1], h: DEPTH }, { n: [0, 0, -1], h: DEPTH }]);
+
+    let M;
+    function matrix() {
+      const [x, y, z] = [P.rx * RAD, P.ry * RAD, P.rz * RAD];
+      const c = Math.cos;
+      const s = Math.sin;
+      const mul = (a, q) => a.map((r) => [0, 1, 2].map((j) => r[0] * q[0][j] + r[1] * q[1][j] + r[2] * q[2][j]));
+      M = mul(
+        [[c(z), -s(z), 0], [s(z), c(z), 0], [0, 0, 1]],
+        mul([[1, 0, 0], [0, c(x), -s(x)], [0, s(x), c(x)]], [[c(y), 0, s(y)], [0, 1, 0], [-s(y), 0, c(y)]])
+      );
+    }
+    const toWorld = (v) => M.map((r) => dot(r, v));
+    const toLocal = (v) => [0, 1, 2].map((j) => M[0][j] * v[0] + M[1][j] * v[1] + M[2][j] * v[2]);
+
+    /* 물리: 코시 분산식, 스넬 법칙, 프레넬 반사율(비편광), 전반사 */
+    function interact(d, n, n1, n2) {
+      const ci = Math.min(1, -dot(d, n));
+      const eta = n1 / n2;
+      const k = 1 - eta * eta * (1 - ci * ci);
+      const r = add(d, n, 2 * ci);
+      if (k < 0) return { r, Rs: 1, Rp: 1, t: null };
+      const ct = Math.sqrt(k);
+      const rs = (n1 * ci - n2 * ct) / (n1 * ci + n2 * ct);
+      const rp = (n2 * ci - n1 * ct) / (n2 * ci + n1 * ct);
+      return { r, Rs: rs * rs, Rp: rp * rp, t: add([d[0] * eta, d[1] * eta, d[2] * eta], n, eta * ci - ct) };
+    }
+    function enter(o, d) {
+      let t0 = -1e9;
+      let t1 = 1e9;
+      let face = -1;
+      for (let i = 0; i < 5; i++) {
+        const p = planes[i];
+        const den = dot(p.n, d);
+        const dist = p.h - dot(p.n, o);
+        if (Math.abs(den) < 1e-9) {
+          if (dist < 0) return null;
+          continue;
+        }
+        const t = dist / den;
+        if (den < 0) {
+          if (t > t0) { t0 = t; face = i; }
+        } else {
+          t1 = Math.min(t1, t);
+        }
+      }
+      return t0 > 0 && t0 < t1 ? { t: t0, i: face } : null;
+    }
+    function leave(o, d) {
+      let best = { t: 1e9, i: 0 };
+      planes.forEach((p, i) => {
+        const den = dot(p.n, d);
+        if (den > 1e-9) {
+          const t = (p.h - dot(p.n, o)) / den;
+          if (t < best.t) best = { t, i };
+        }
+      });
+      return best;
+    }
+    function trace(o, d, n) {
+      const out = {};
+      const h = enter(o, d);
+      if (!h) {
+        out.miss = { p: o, q: add(o, d, 40), I: 1 };
+        return out;
+      }
+      const E = add(o, d, h.t);
+      const e = interact(d, planes[h.i].n, 1, n);
+      out.a = { p: o, q: E, I: 1 };
+      out['r' + h.i] = { p: E, q: add(E, e.r, 20), I: (e.Rs + e.Rp) / 2 };
+      let pos = E;
+      let dir = e.t;
+      let Is = 1 - e.Rs;
+      let Ip = 1 - e.Rp;
+      let I = (Is + Ip) / 2;
+      let key = '' + h.i;
+      for (let k = 0; k < 16 && dir && I > 0.001; k++) {
+        const x = leave(pos, dir);
+        const H = add(pos, dir, x.t);
+        const m = planes[x.i].n;
+        out[key + 'i'] = { p: pos, q: H, I };
+        key += x.i;
+        const s = interact(dir, [-m[0], -m[1], -m[2]], n, 1);
+        if (s.t) out[key + 'o'] = { p: H, q: add(H, s.t, 20), I: (Is * (1 - s.Rs) + Ip * (1 - s.Rp)) / 2 };
+        Is *= s.Rs;
+        Ip *= s.Rp;
+        I = (Is + Ip) / 2;
+        pos = H;
+        dir = s.r;
+      }
+      return out;
+    }
+
+    /* 파장 400~700nm */
+    const N = 40;
+    const waves = [...Array(N)].map((_, i) => {
+      const w = 700 - 300 * i / (N - 1);
+      const c = w < 440 ? [(440 - w) / 60, 0, 1]
+        : w < 490 ? [0, (w - 440) / 50, 1]
+          : w < 510 ? [0, 1, (510 - w) / 20]
+            : w < 580 ? [(w - 510) / 70, 1, 0]
+              : w < 645 ? [1, (645 - w) / 65, 0]
+                : [1, 0, 0];
+      const f = w < 420 ? 0.5 + 0.5 * (w - 400) / 20 : 1;
+      return { um: w / 1000, rgb: c.map((v) => v * f) };
+    });
+    const sum = [0, 1, 2].map((k) => waves.reduce((a, w) => a + w.rgb[k], 0));
+    const nOf = (um) => {
+      const [A, Bc] = $('#mat').value.split(',').map(Number);
+      return A + Bc / (um * um);
+    };
+
+    let W, H, dpr, S, cx, cy;
+    function resize() {
+      dpr = Math.min(devicePixelRatio || 1, 2);
+      W = Math.max(1, cv.clientWidth);
+      H = Math.max(1, cv.clientHeight);
+      $('#stage').classList.toggle('compact', H < 280);
+      cv.width = L.width = W * dpr;
+      cv.height = L.height = H * dpr;
+      B.width = Math.ceil(W / 7);
+      B.height = Math.ceil(H / 7);
+      const text = document.querySelector('header p').getBoundingClientRect();
+      if (innerHeight > innerWidth) {
+        const top = text.bottom + 12;
+        const free = H - top - 52;
+        S = Math.min(W * 0.62, free * 0.9);
+        cx = W * 0.43;
+        cy = top + free / 2 + S * 0.14;
+      } else {
+        const left = text.right + 16;
+        const free = W - left;
+        S = Math.min(free * 0.68, (H - 52) * 0.76);
+        cx = left + free * 0.47;
+        cy = (H - 52) * 0.56;
+      }
+      S = Math.max(40, S);
+    }
+
+    const HOME = { yaw: -24, pitch: 16 };
+    let cam = { ...HOME };
+    let zm = 1;
+    const zoom = (f) => { zm = Math.max(0.5, Math.min(2.5, zm * f)); };
+    function camRows() {
+      const a = cam.yaw * RAD;
+      const b = cam.pitch * RAD;
+      const c = Math.cos;
+      const n = Math.sin;
+      return [
+        [c(a), 0, n(a)],
+        [n(b) * n(a), c(b), -n(b) * c(a)],
+        [-c(b) * n(a), n(b), c(b) * c(a)]
+      ];
+    }
+    const view = (v) => camRows().map((r) => dot(r, v));
+    const unview = (v) => {
+      const m = camRows();
+      return [0, 1, 2].map((j) => m[0][j] * v[0] + m[1][j] * v[1] + m[2][j] * v[2]);
+    };
+    const pv = (v) => {
+      const k = S * zm / 2 * D / (D - Math.min(v[2], D - 1));
+      return [cx + v[0] * k, cy - v[1] * k];
+    };
+    const proj = (v) => pv(view(v));
+    const clip = (p, q) => {
+      const lim = D - 1;
+      if (q[2] <= lim) return q;
+      const t = (lim - p[2]) / (q[2] - p[2]);
+      return add(p, add(q, p, -1), t);
+    };
+    const source = () => [P.sx, P.sy, P.sz];
+    const direction = () => {
+      const t = P.th * RAD;
+      const f = P.ph * RAD;
+      return [Math.cos(t) * Math.cos(f), Math.sin(t) * Math.cos(f), Math.sin(f)];
+    };
+
+    function drawLight() {
+      const d = direction();
+      const o = add(source(), d, -12);
+      const lo = toLocal(o);
+      const ld = toLocal(d);
+      const all = waves.map((w) => trace(lo, ld, nOf(w.um)));
+      const scr = (s) => {
+        const p = view(toWorld(s.p));
+        const q = clip(p, view(toWorld(s.q)));
+        return [pv(p), pv(q)];
+      };
+      const w = Math.max(2.5, S * 0.012);
+      l.setTransform(dpr, 0, 0, dpr, 0, 0);
+      l.clearRect(0, 0, W, H);
+      l.globalCompositeOperation = 'lighter';
+      l.lineCap = 'round';
+      const line = (a, z, width, style) => {
+        l.strokeStyle = style;
+        l.lineWidth = width;
+        l.beginPath();
+        l.moveTo(...a);
+        l.lineTo(...z);
+        l.stroke();
+      };
+      const first = all[0].a || all[0].miss;
+      const [a0, a1] = scr(first);
+      line(a0, a1, w * 2.4, 'rgba(255,255,255,.14)');
+      line(a0, a1, w, 'rgba(255,255,255,.9)');
+
+      for (let i = 0; i < N; i++) {
+        for (const key in all[i]) {
+          if (key === 'a' || key === 'miss') continue;
+          const s = all[i][key];
+          const [p, q] = scr(s);
+          const alpha = Math.pow(s.I, 0.6); // 약한 반사광이 보이도록 톤 보정
+          line(p, q, w, `rgba(${waves[i].rgb.map((v, k) => Math.round(v * 612 / sum[k]))},${alpha})`);
+          const n = all[i + 1] && all[i + 1][key];
+          if (n) {
+            const [p2, q2] = scr(n);
+            l.fillStyle = `rgba(${waves[i].rgb.map((v) => v * 255 | 0)},${alpha * 0.9})`;
+            l.beginPath();
+            l.moveTo(...p);
+            l.lineTo(...q);
+            l.lineTo(...q2);
+            l.lineTo(...p2);
+            l.fill();
+          }
+        }
+      }
+    }
+
+    /* 3D 프리즘 */
+    const V = [90, 210, 330].flatMap((a) => [DEPTH, -DEPTH].map((z) => [Math.cos(a * RAD) * 2 * IN, Math.sin(a * RAD) * 2 * IN, z]));
+    const F = [
+      [[4, 5, 1, 0], [0.866, 0.5, 0]],
+      [[0, 1, 3, 2], [-0.866, 0.5, 0]],
+      [[2, 3, 5, 4], [0, -1, 0]],
+      [[0, 2, 4], [0, 0, 1]],
+      [[1, 5, 3], [0, 0, -1]]
+    ];
+    function drawPrism() {
+      const w = V.map(toWorld);
+      const s = w.map(proj);
+      F.map(([ids, n]) => {
+        const c = view(ids.reduce((a, i) => add(a, w[i], 1 / ids.length), [0, 0, 0]));
+        const nw = view(toWorld(n));
+        const eye = add([0, 0, D], c, -1);
+        const cos = dot(nw, eye) / Math.hypot(...eye);
+        return { ids, nw, cos, z: c[2] };
+      })
+        .sort((a, c) => a.z - c.z)
+        .forEach((f) => {
+          const front = f.cos > 0;
+          const fres = 0.04 + 0.96 * Math.pow(1 - Math.abs(f.cos), 5);
+          const spec = Math.pow(Math.max(0, dot(f.nw, [-0.45, 0.6, 0.66])), 12);
+          g.beginPath();
+          f.ids.forEach((i, k) => (k ? g.lineTo(...s[i]) : g.moveTo(...s[i])));
+          g.closePath();
+          g.fillStyle = `rgba(220,230,255,${front ? 0.025 + fres * 0.3 + spec * 0.14 : 0.015})`;
+          g.fill();
+          g.strokeStyle = `rgba(255,255,255,${front ? 0.4 + fres * 0.5 : 0.14})`;
+          g.lineWidth = front ? 1.6 : 1;
+          g.lineJoin = 'round';
+          g.stroke();
+        });
+    }
+
+    const AXES = [[[1, 0, 0], '#ff6b6b', 'X'], [[0, 1, 0], '#5ddc8a', 'Y'], [[0, 0, 1], '#5aa9ff', 'Z']];
+    const unit = () => 2 / (S * zm); // 화면 1px에 해당하는 길이(대략)
+    function handles() {
+      const d = direction();
+      const o = source();
+      const r = { move: proj(o), angle: proj(add(o, d, 44 * unit())) };
+      AXES.forEach(([a, , n]) => {
+        const t = proj(add(o, a, Math.min(72, H * 0.34) * unit()));
+        if (Math.hypot(t[0] - r.move[0], t[1] - r.move[1]) > 20) r[n] = t;
+      });
+      return r;
+    }
+    function seg(a, z, style, w, dash) {
+      g.setLineDash(dash || []);
+      g.strokeStyle = style;
+      g.lineWidth = w;
+      g.beginPath();
+      g.moveTo(...a);
+      g.lineTo(...z);
+      g.stroke();
+      g.setLineDash([]);
+    }
+    function drawFloor() {
+      for (let i = -4; i <= 4; i++) {
+        const t = i * 0.5;
+        seg(proj([t, -1.4, -2]), proj([t, -1.4, 2]), 'rgba(255,255,255,.07)', 1);
+        seg(proj([-2, -1.4, t]), proj([2, -1.4, t]), 'rgba(255,255,255,.07)', 1);
+      }
+    }
+    const coarse = matchMedia('(pointer:coarse)');
+    const BIG = () => (coarse.matches ? 1.25 : 1);
+    let hot = null;
+    function dot2(p, r, fill, stroke) {
+      r *= BIG();
+      g.beginPath();
+      g.arc(p[0], p[1], r, 0, 7);
+      g.fillStyle = fill;
+      g.fill();
+      g.strokeStyle = stroke;
+      g.lineWidth = 2;
+      g.stroke();
+    }
+    function drawHandles() {
+      const h = handles();
+      const o = source();
+      const foot = proj([o[0], -1.4, o[2]]);
+      seg(h.move, foot, 'rgba(255,255,255,.4)', 1, [4, 4]);
+      dot2(foot, 4, 'rgba(255,255,255,.25)', 'transparent');
+      AXES.forEach(([, col, n]) => {
+        if (!h[n]) return;
+        seg(h.move, h[n], col, 2.5);
+        dot2(h[n], 9, col, col);
+        g.fillStyle = '#000';
+        g.font = '600 11px "Pretendard Variable", sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(n, h[n][0], h[n][1]);
+      });
+      dot2(h.move, 11, 'rgba(255,255,255,.35)', '#fff');
+      dot2(h.angle, 8, '#131315', '#fff');
+      const act = mode && h[mode] ? mode : hot; // 가리키거나 잡은 손잡이 표시
+      if (h[act]) {
+        g.beginPath();
+        g.arc(h[act][0], h[act][1], 17 * BIG(), 0, 7);
+        g.strokeStyle = '#fff';
+        g.lineWidth = 2;
+        g.stroke();
+        const label = { move: '위치 이동', angle: '광선 방향', X: '좌우 이동', Y: '상하 이동', Z: '깊이 이동' }[act];
+        g.font = '12px "Pretendard Variable", sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        const w = g.measureText(label).width + 16;
+        const x = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, h[act][0]));
+        const y = Math.max(14, h[act][1] - 34 * BIG());
+        g.fillStyle = '#000d';
+        g.fillRect(x - w / 2, y - 11, w, 22);
+        g.fillStyle = '#fff';
+        g.fillText(label, x, y);
+      }
+    }
+
+    /* 조작: 축 화살표 = 한 방향 이동, 큰 원 = 화면 방향 이동, 작은 원 = 3D 각도, 빈 곳 = 시점 또는 프리즘 */
+    const pts = new Map();
+    let mode = null;
+    let spin = false;
+    let twist = null;
+    const stopSpin = () => { spin = false; $('#spin').textContent = '자동 회전'; };
+    const two = () => {
+      const [a, c] = [...pts.values()];
+      return { a: Math.atan2(c.y - a.y, c.x - a.x), d: Math.hypot(c.x - a.x, c.y - a.y) };
+    };
+    const pick = (e) => {
+      const h = handles();
+      const x = e.clientX;
+      const y = e.clientY;
+      let best = null;
+      let bd = e.pointerType === 'touch' ? 32 : 20;
+      for (const k in h) {
+        const q = Math.hypot(x - h[k][0], y - h[k][1]);
+        if (q < bd) { bd = q; best = k; }
+      }
+      return best;
+    };
+    let dragMode = 'view';
+    let grab = [0, 0];
+    let grabZ = 0;
+    function setSource(v) { set('sx', v[0]); set('sy', v[1]); set('sz', v[2]); }
+    function atDepth(e) {
+      const k = S * zm / 2 * D / (D - grabZ);
+      return unview([(e.clientX - grab[0] - cx) / k, (cy - e.clientY + grab[1]) / k, grabZ]);
+    }
+    cv.onpointerdown = (e) => {
+      cv.setPointerCapture(e.pointerId);
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size === 2) { mode = 'twist'; twist = two(); return; }
+      document.activeElement?.blur(); // 슬라이더 사용 후에도 방향키가 장면에 적용되도록
+      const h = handles();
+      const best = e.button === 2 ? null : pick(e);
+      if (best) {
+        mode = best;
+        grab = [e.clientX - h[best][0], e.clientY - h[best][1]];
+        grabZ = view(best === 'angle' ? add(source(), direction(), 44 * unit()) : source())[2];
+      } else {
+        mode = e.button === 2 ? (dragMode === 'view' ? 'prism' : 'view') : e.shiftKey ? 'roll' : dragMode;
+      }
+      cv.style.cursor = 'grabbing';
+      if (mode === 'prism' || mode === 'roll') stopSpin();
+    };
+    cv.onpointermove = (e) => {
+      const p = pts.get(e.pointerId);
+      if (!p) {
+        hot = e.pointerType === 'mouse' ? pick(e) : null;
+        cv.style.cursor = hot ? 'pointer' : 'grab';
+        return;
+      }
+      const dx = e.clientX - p.x;
+      const dy = e.clientY - p.y;
+      p.x = e.clientX;
+      p.y = e.clientY;
+      if (mode === 'twist') {
+        if (pts.size === 2) {
+          const n = two();
+          let q = (n.a - twist.a) / RAD;
+          q = ((q + 540) % 360) - 180;
+          set('rz', P.rz - q);
+          if (twist.d > 10) zoom(n.d / twist.d);
+          twist = n;
+        }
+      } else if (mode === 'view') {
+        cam.yaw += dx * 0.4;
+        cam.pitch = Math.max(-89, Math.min(89, cam.pitch + dy * 0.4));
+      } else if (mode === 'prism') {
+        set('ry', P.ry + dx * 0.4);
+        set('rx', P.rx + dy * 0.4);
+      } else if (mode === 'roll') {
+        set('rz', P.rz - dx * 0.4);
+      } else if (mode === 'move') {
+        setSource(atDepth(e));
+      } else if (mode === 'angle') {
+        const v = add(atDepth(e), source(), -1);
+        const m = Math.hypot(...v);
+        if (m > 1e-3) { set('th', Math.atan2(v[1], v[0]) / RAD); set('ph', Math.asin(v[2] / m) / RAD); }
+      } else {
+        const ax = AXES.find((a) => a[2] === mode);
+        if (!ax) return;
+        const o = source();
+        const a = proj(o);
+        const z = proj(add(o, ax[0], 0.5));
+        const ux = z[0] - a[0];
+        const uy = z[1] - a[1];
+        const len = ux * ux + uy * uy;
+        if (len > 25) setSource(add(o, ax[0], (dx * ux + dy * uy) / len * 0.5));
+      }
+    };
+    cv.onpointerleave = () => { if (!pts.size) hot = null; };
+    cv.onpointerup = cv.onpointercancel = (e) => {
+      cv.style.cursor = 'grab';
+      pts.delete(e.pointerId);
+      if (!pts.size) mode = null;
+      else if (mode === 'twist') mode = 'idle';
+    };
+    cv.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const d = (e.deltaY || e.deltaX) * (e.deltaMode ? 30 : 1);
+      if (e.shiftKey) { stopSpin(); set('rz', P.rz + d * 0.08); }
+      else zoom(Math.exp(-d * 0.0012));
+    }, { passive: false });
+
+    const homeView = () => { cam = { ...HOME }; zm = 1; };
+    cv.ondblclick = (e) => { if (!pick(e)) homeView(); };
+    defs.forEach((d) => { $('#' + d[0]).ondblclick = () => set(d[0], d[4]); });
+
+    function setDrag(m) {
+      dragMode = m;
+      document.querySelectorAll('[data-drag]').forEach((y) => y.setAttribute('aria-pressed', y.dataset.drag === m));
+    }
+
+    addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || guide.open || e.target.tagName === 'SELECT') return;
+      const c = e.code;
+      const n = e.shiftKey ? 3 : 1;
+      if (c.startsWith('Arrow')) {
+        if (e.target.tagName === 'INPUT') return; // 슬라이더는 기본 동작
+        const x = (c === 'ArrowRight') - (c === 'ArrowLeft');
+        const y = (c === 'ArrowDown') - (c === 'ArrowUp');
+        if (dragMode === 'view') {
+          cam.yaw += x * 4 * n;
+          cam.pitch = Math.max(-89, Math.min(89, cam.pitch + y * 4 * n));
+        } else {
+          stopSpin();
+          set('ry', P.ry + x * 4 * n);
+          set('rx', P.rx + y * 4 * n);
+        }
+      } else {
+        const move = {
+          KeyA: ['sx', -0.05], KeyD: ['sx', 0.05], KeyW: ['sy', 0.05], KeyS: ['sy', -0.05],
+          KeyQ: ['sz', -0.05], KeyE: ['sz', 0.05], KeyZ: ['th', 2], KeyX: ['th', -2],
+          KeyC: ['ph', -2], KeyV: ['ph', 2], BracketLeft: ['rz', 4], BracketRight: ['rz', -4]
+        }[c];
+        const views = { Digit1: [0, 0], Digit2: [0, 89], Digit3: [-89, 0] }[c];
+        if (move) {
+          if (move[0] === 'rz') stopSpin();
+          set(move[0], P[move[0]] + move[1] * n);
+        } else if (views) {
+          cam = { yaw: views[0], pitch: views[1] };
+        } else if (c === 'Equal' || c === 'NumpadAdd') zoom(1.1);
+        else if (c === 'Minus' || c === 'NumpadSubtract') zoom(1 / 1.1);
+        else if (c === 'Digit0') homeView();
+        else if (c === 'KeyP') setDrag(dragMode === 'view' ? 'prism' : 'view');
+        else if (c === 'KeyR') $('#reset').click();
+        else if (c === 'Space' && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'SUMMARY') $('#spin').click();
+        else return;
+      }
+      e.preventDefault();
+    });
+
+    cv.oncontextmenu = (e) => e.preventDefault();
+    $('#spin').onclick = () => { spin = !spin; $('#spin').textContent = spin ? '회전 정지' : '자동 회전'; };
+    $('#reset').onclick = () => {
+      cam = { ...HOME };
+      zm = 1;
+      stopSpin();
+      defs.forEach((d) => set(d[0], d[4]));
+      $('#mat').selectedIndex = 0;
+    };
+
+    function info() {
+      const n = nOf(0.589);
+      const lo = toLocal(add(source(), direction(), -12));
+      const ld = toLocal(direction());
+      const h = enter(lo, ld);
+      let text = `굴절률(589nm) ${n.toFixed(3)} · 임계각 ${(Math.asin(1 / n) / RAD).toFixed(1)}°<br>`;
+      if (!h) {
+        text += '광선이 프리즘을 비껴갑니다';
+      } else {
+        text += `입사각 ${(Math.acos(Math.min(1, -dot(ld, planes[h.i].n))) / RAD).toFixed(1)}°`;
+        const t = trace(lo, ld, n);
+        const k = Object.keys(t).find((k) => k.length === 3 && k[2] === 'o');
+        if (k) {
+          const v = add(t[k].q, t[k].p, -1);
+          text += ` · 편향각 ${(Math.acos(Math.max(-1, Math.min(1, dot(v, ld) / Math.hypot(...v)))) / RAD).toFixed(1)}°`;
+        } else {
+          text += ' · 첫 출사면에서 전반사';
+        }
+      }
+      const el = $('#info');
+      if (el.dataset.t !== text || !el.innerHTML) {
+        el.dataset.t = text;
+        el.innerHTML = text.replace('<br>', '<span> </span><br>');
+      }
+    }
+
+    let prev = 0;
+    function frame(now) {
+      const dt = Math.min(50, now - prev);
+      prev = now;
+      if (spin) set('ry', P.ry + dt * 0.02);
+      matrix();
+      drawLight();
+      b.clearRect(0, 0, B.width, B.height);
+      b.drawImage(L, 0, 0, B.width, B.height);
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.globalCompositeOperation = 'source-over';
+      g.globalAlpha = 1;
+      g.fillStyle = '#131315';
+      g.fillRect(0, 0, cv.width, cv.height);
+      g.globalCompositeOperation = 'lighter';
+      g.globalAlpha = 0.65;
+      g.drawImage(B, 0, 0, cv.width, cv.height);
+      g.globalAlpha = 1;
+      g.drawImage(L, 0, 0);
+      g.globalCompositeOperation = 'source-over';
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawFloor();
+      drawPrism();
+      drawHandles();
+      info();
+      requestAnimationFrame(frame);
+    }
+
+    document.querySelectorAll('[data-drag]').forEach((x) => { x.onclick = () => setDrag(x.dataset.drag); });
+    document.querySelectorAll('[data-cam]').forEach((x) => {
+      x.onclick = () => {
+        const [yaw, pitch] = x.dataset.cam.split(',').map(Number);
+        cam = { yaw, pitch };
+      };
+    });
+    $('#home').onclick = homeView;
+    new ResizeObserver(resize).observe(cv);
+    document.fonts.ready.then(resize);
+    document.fonts.addEventListener('loadingdone', resize);
+    resize();
+    $('#panel').open = innerHeight > 700;
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
